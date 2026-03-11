@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Requests - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Administrative Requests</h5>
+                <div class="btn-group">
+                    <button class="btn btn-outline-primary btn-sm" onclick="filterRequests('all')">
+                        All
+                    </button>
+                    <button class="btn btn-outline-warning btn-sm" onclick="filterRequests('pending')">
+                        Pending
+                    </button>
+                    <button class="btn btn-outline-success btn-sm" onclick="filterRequests('approved')">
+                        Approved
+                    </button>
+                    <button class="btn btn-outline-danger btn-sm" onclick="filterRequests('rejected')">
+                        Rejected
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if requests %}
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="requestsTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Type</th>
+                                    <th>Patient</th>
+                                    <th>Details</th>
+                                    <th>Status</th>
+                                    <th>Created</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for request in requests %}
+                                <tr data-status="{{ request.status }}">
+                                    <td>{{ request.id }}</td>
+                                    <td>
+                                        <span class="badge bg-info">{{ request.request_type.replace('_', ' ').title() }}</span>
+                                    </td>
+                                    <td>
+                                        {% if request.patient %}
+                                            {{ request.patient.first_name }} {{ request.patient.last_name }}
+                                        {% else %}
+                                            <span class="text-muted">System Request</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="text-truncate" style="max-width: 200px;" title="{{ request.details }}">
+                                            {{ request.details[:50] }}{% if request.details|length > 50 %}...{% endif %}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ 'warning' if request.status == 'pending' else 'success' if request.status == 'approved' else 'danger' }}">
+                                            {{ request.status.title() }}
+                                        </span>
+                                    </td>
+                                    <td>{{ request.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                    <td>
+                                        {% if request.status == 'pending' %}
+                                            <div class="btn-group btn-group-sm">
+                                                <button class="btn btn-outline-success" onclick="processRequest({{ request.id }}, 'approve')">
+                                                    <i class="fas fa-check"></i> Approve
+                                                </button>
+                                                <button class="btn btn-outline-danger" onclick="processRequest({{ request.id }}, 'reject')">
+                                                    <i class="fas fa-times"></i> Reject
+                                                </button>
+                                            </div>
+                                        {% else %}
+                                            <button class="btn btn-outline-secondary btn-sm" disabled>
+                                                {{ request.status.title() }}
+                                            </button>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No administrative requests at this time.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Request Details Modal -->
+<div class="modal fade" id="requestDetailsModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Request Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="requestDetails"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h5 class="text-warning">Pending</h5>
+                <h2>{{ requests|selectattr('status', 'equalto', 'pending')|list|length }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h5 class="text-success">Approved</h5>
+                <h2>{{ requests|selectattr('status', 'equalto', 'approved')|list|length }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h5 class="text-danger">Rejected</h5>
+                <h2>{{ requests|selectattr('status', 'equalto', 'rejected')|list|length }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h5 class="text-info">Total</h5>
+                <h2>{{ requests|length }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function filterRequests(status) {
+    const rows = document.querySelectorAll('#requestsTable tbody tr');
+    
+    rows.forEach(row => {
+        if (status === 'all') {
+            row.style.display = '';
+        } else {
+            row.style.display = row.getAttribute('data-status') === status ? '' : 'none';
+        }
+    });
+    
+    // Update button states
+    document.querySelectorAll('.btn-group .btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    event.target.classList.add('active');
+}
+
+function processRequest(requestId, action) {
+    if (!confirm('Are you sure you want to ' + action + ' this request?')) {
+        return;
+    }
+    
+    fetch('/api/process_request/' + requestId, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ action: action })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            // Update the row
+            const row = document.querySelector('tr[data-request-id="' + requestId + '"]');
+            if (row) {
+                const statusCell = row.querySelector('td:nth-child(5) .badge');
+                const actionsCell = row.querySelector('td:nth-child(7)');
+                
+                statusCell.className = 'badge bg-' + (action === 'approve' ? 'success' : 'danger');
+                statusCell.textContent = action === 'approve' ? 'Approved' : 'Rejected';
+                
+                actionsCell.innerHTML = '<button class="btn btn-outline-secondary btn-sm" disabled>' + 
+                                      (action === 'approve' ? 'Approved' : 'Rejected') + '</button>';
+                
+                row.setAttribute('data-status', action === 'approve' ? 'approved' : 'rejected');
+            }
+            
+            // Show success message
+            alert('Request ' + action + 'd successfully!');
+        } else {
+            alert('Error processing request: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while processing the request');
+    });
+}
+
+function viewRequestDetails(requestId) {
+    // Implementation for viewing full request details
+    console.log('Viewing request details:', requestId);
+}
+</script>
+{% endblock %}

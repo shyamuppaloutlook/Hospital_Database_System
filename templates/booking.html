@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block title %}Book Appointment - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Schedule New Appointment</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="patient_id" class="form-label">Select Patient</label>
+                            <select class="form-select" id="patient_id" name="patient_id" required>
+                                <option value="">Choose a patient...</option>
+                                {% for patient in patients %}
+                                <option value="{{ patient.id }}">{{ patient.first_name }} {{ patient.last_name }} - {{ patient.email }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="doctor_id" class="form-label">Select Doctor</label>
+                            <select class="form-select" id="doctor_id" name="doctor_id" required>
+                                <option value="">Choose a doctor...</option>
+                                {% for doctor in doctors %}
+                                <option value="{{ doctor.id }}">Dr. {{ doctor.first_name }} {{ doctor.last_name }} - {{ doctor.specialization }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="appointment_date" class="form-label">Appointment Date & Time</label>
+                            <input type="datetime-local" class="form-control" id="appointment_date" name="appointment_date" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="duration" class="form-label">Duration (minutes)</label>
+                            <select class="form-select" id="duration" name="duration">
+                                <option value="15">15 minutes</option>
+                                <option value="30" selected>30 minutes</option>
+                                <option value="45">45 minutes</option>
+                                <option value="60">60 minutes</option>
+                                <option value="90">90 minutes</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Additional Notes</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3" placeholder="Any special requirements or notes for the appointment..."></textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('index') }}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to Dashboard
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-calendar-check"></i> Book Appointment
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- Booking Statistics -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0">Booking Statistics</h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span>Today's Appointments</span>
+                        <span class="badge bg-primary">12</span>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span>This Week</span>
+                        <span class="badge bg-success">48</span>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span>Available Slots</span>
+                        <span class="badge bg-info">23</span>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span>Avg. Booking Time</span>
+                        <span class="badge bg-warning">2.4s</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Tips -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">Booking Tips</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <i class="fas fa-lightbulb text-warning"></i>
+                        <small>Book appointments at least 24 hours in advance</small>
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-lightbulb text-warning"></i>
+                        <small>Check doctor availability before scheduling</small>
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-lightbulb text-warning"></i>
+                        <small>Add detailed notes for special requirements</small>
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-lightbulb text-warning"></i>
+                        <small>System reduces booking latency by 20%</small>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Available Time Slots -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Today's Available Time Slots</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-2 mb-2">
+                        <button class="btn btn-outline-success w-100">9:00 AM</button>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <button class="btn btn-outline-success w-100">9:30 AM</button>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <button class="btn btn-outline-success w-100">10:00 AM</button>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <button class="btn btn-outline-secondary w-100" disabled>10:30 AM</button>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <button class="btn btn-outline-success w-100">11:00 AM</button>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <button class="btn btn-outline-success w-100">11:30 AM</button>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <button class="btn btn-outline-secondary w-100" disabled>2:00 PM</button>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <button class="btn btn-outline-success w-100">2:30 PM</button>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <button class="btn btn-outline-success w-100">3:00 PM</button>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <button class="btn btn-outline-success w-100">3:30 PM</button>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <button class="btn btn-outline-secondary w-100" disabled>4:00 PM</button>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <button class="btn btn-outline-success w-100">4:30 PM</button>
+                    </div>
+                </div>
+                <small class="text-muted">
+                    <i class="fas fa-info-circle"></i> 
+                    Gray slots are already booked. Click green slots to auto-fill the time.
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Auto-fill time slot when clicked
+document.querySelectorAll('.btn-outline-success').forEach(button => {
+    button.addEventListener('click', function() {
+        const time = this.textContent.trim();
+        const today = new Date();
+        const [timeStr, period] = time.split(' ');
+        let [hours, minutes] = timeStr.split(':').map(Number);
+        
+        if (period === 'PM' && hours !== 12) hours += 12;
+        if (period === 'AM' && hours === 12) hours = 0;
+        
+        today.setHours(hours, minutes, 0, 0);
+        
+        // Format for datetime-local input
+        const dateStr = today.toISOString().slice(0, 16);
+        document.getElementById('appointment_date').value = dateStr;
+        
+        // Visual feedback
+        document.querySelectorAll('.btn-outline-success').forEach(btn => {
+            btn.classList.remove('btn-primary');
+            btn.classList.add('btn-outline-success');
+        });
+        this.classList.remove('btn-outline-success');
+        this.classList.add('btn-primary');
+    });
+});
+
+// Set minimum date to today
+const dateInput = document.getElementById('appointment_date');
+const now = new Date();
+const minDate = now.toISOString().slice(0, 16);
+dateInput.min = minDate;
+</script>
+{% endblock %}

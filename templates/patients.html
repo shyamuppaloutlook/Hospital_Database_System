@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+
+{% block title %}Patients - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Patient Records</h5>
+                <div>
+                    <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addPatientModal">
+                        <i class="fas fa-plus"></i> Add Patient
+                    </button>
+                    <button class="btn btn-info btn-sm" onclick="exportPatients()">
+                        <i class="fas fa-download"></i> Export
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Search and Filter -->
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <input type="text" class="form-control" id="searchPatients" placeholder="Search patients...">
+                    </div>
+                    <div class="col-md-2">
+                        <select class="form-select" id="bloodTypeFilter">
+                            <option value="">All Blood Types</option>
+                            <option value="A+">A+</option>
+                            <option value="A-">A-</option>
+                            <option value="B+">B+</option>
+                            <option value="B-">B-</option>
+                            <option value="AB+">AB+</option>
+                            <option value="AB-">AB-</option>
+                            <option value="O+">O+</option>
+                            <option value="O-">O-</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select class="form-select" id="sortBy">
+                            <option value="name">Name</option>
+                            <option value="date">Registration Date</option>
+                            <option value="age">Age</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="btn-group w-100">
+                            <button class="btn btn-outline-primary" onclick="refreshPatients()">
+                                <i class="fas fa-sync"></i> Refresh
+                            </button>
+                            <button class="btn btn-outline-warning" onclick="bulkImport()">
+                                <i class="fas fa-file-import"></i> Bulk Import
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Patients Table -->
+                <div class="table-responsive">
+                    <table class="table table-hover" id="patientsTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Contact</th>
+                                <th>Blood Type</th>
+                                <th>Age</th>
+                                <th>Registration Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for patient in patients %}
+                            <tr>
+                                <td>{{ patient.id }}</td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-sm bg-primary rounded-circle d-flex align-items-center justify-content-center text-white me-2">
+                                            {{ patient.first_name[0] }}{{ patient.last_name[0] }}
+                                        </div>
+                                        <div>
+                                            <div class="fw-medium">{{ patient.first_name }} {{ patient.last_name }}</div>
+                                            <small class="text-muted">{{ patient.email }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div><i class="fas fa-phone"></i> {{ patient.phone }}</div>
+                                    {% if patient.emergency_contact %}
+                                    <small class="text-muted">Emergency: {{ patient.emergency_contact }}</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 'danger' if patient.blood_type and patient.blood_type.endswith('-') else 'primary' }}">
+                                        {{ patient.blood_type or 'Unknown' }}
+                                    </span>
+                                </td>
+                                <td>{{ calculate_age(patient.date_of_birth) }}</td>
+                                <td>{{ patient.created_at.strftime('%Y-%m-%d') }}</td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <button class="btn btn-outline-primary" onclick="viewPatient({{ patient.id }})">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button class="btn btn-outline-secondary" onclick="editPatient({{ patient.id }})">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn btn-outline-info" onclick="viewMedicalHistory({{ patient.id }})">
+                                            <i class="fas fa-file-medical"></i>
+                                        </button>
+                                        <button class="btn btn-outline-success" onclick="bookAppointment({{ patient.id }})">
+                                            <i class="fas fa-calendar-plus"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <nav aria-label="Page navigation">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item disabled">
+                            <a class="page-link" href="#" tabindex="-1">Previous</a>
+                        </li>
+                        <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                        <li class="page-item"><a class="page-link" href="#">2</a></li>
+                        <li class="page-item"><a class="page-link" href="#">3</a></li>
+                        <li class="page-item">
+                            <a class="page-link" href="#">Next</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Patient Modal -->
+<div class="modal fade" id="addPatientModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add New Patient</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addPatientForm">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">First Name</label>
+                            <input type="text" class="form-control" name="first_name" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Last Name</label>
+                            <input type="text" class="form-control" name="last_name" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Date of Birth</label>
+                            <input type="date" class="form-control" name="date_of_birth" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Blood Type</label>
+                            <select class="form-select" name="blood_type">
+                                <option value="">Select...</option>
+                                <option value="A+">A+</option>
+                                <option value="A-">A-</option>
+                                <option value="B+">B+</option>
+                                <option value="B-">B-</option>
+                                <option value="AB+">AB+</option>
+                                <option value="AB-">AB-</option>
+                                <option value="O+">O+</option>
+                                <option value="O-">O-</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" name="email" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Phone</label>
+                            <input type="tel" class="form-control" name="phone" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Address</label>
+                        <textarea class="form-control" name="address" rows="2"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Emergency Contact</label>
+                            <input type="text" class="form-control" name="emergency_contact">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Allergies</label>
+                            <input type="text" class="form-control" name="allergies" placeholder="e.g., Penicillin, Peanuts">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="savePatient()">Save Patient</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Search functionality
+document.getElementById('searchPatients').addEventListener('input', function() {
+    const searchTerm = this.value.toLowerCase();
+    const rows = document.querySelectorAll('#patientsTable tbody tr');
+    
+    rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(searchTerm) ? '' : 'none';
+    });
+});
+
+// Blood type filter
+document.getElementById('bloodTypeFilter').addEventListener('change', function() {
+    const filter = this.value;
+    const rows = document.querySelectorAll('#patientsTable tbody tr');
+    
+    rows.forEach(row => {
+        const bloodType = row.querySelector('.badge')?.textContent;
+        row.style.display = (!filter || bloodType === filter) ? '' : 'none';
+    });
+});
+
+// Calculate age function
+function calculateAge(dateOfBirth) {
+    const today = new Date();
+    const birthDate = new Date(dateOfBirth);
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+    }
+    
+    return age;
+}
+
+// Action functions
+function viewPatient(patientId) {
+    // Implementation for viewing patient details
+    console.log('Viewing patient:', patientId);
+}
+
+function editPatient(patientId) {
+    // Implementation for editing patient
+    console.log('Editing patient:', patientId);
+}
+
+function viewMedicalHistory(patientId) {
+    // Implementation for viewing medical history
+    console.log('Viewing medical history for patient:', patientId);
+}
+
+function bookAppointment(patientId) {
+    // Redirect to booking page with patient pre-selected
+    window.location.href = '/booking?patient_id=' + patientId;
+}
+
+function savePatient() {
+    // Implementation for saving new patient
+    const form = document.getElementById('addPatientForm');
+    const formData = new FormData(form);
+    
+    // Send data to server
+    fetch('/api/patients', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Close modal and refresh table
+            const modal = bootstrap.Modal.getInstance(document.getElementById('addPatientModal'));
+            modal.hide();
+            location.reload();
+        } else {
+            alert('Error saving patient: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while saving the patient');
+    });
+}
+
+function exportPatients() {
+    // Export patient data to CSV
+    window.location.href = '/api/patients/export';
+}
+
+function refreshPatients() {
+    location.reload();
+}
+
+function bulkImport() {
+    window.location.href = '/import_patients';
+}
+</script>
+
+{% block extra_scripts %}
+<script>
+// Add any patient-specific JavaScript here
+</script>
+{% endblock %}
+{% endblock %}
